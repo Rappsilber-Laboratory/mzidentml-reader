@@ -15,6 +15,8 @@ import numpy as np
 from numpy.typing import NDArray
 from pyteomics import mgf, ms2, mzml
 
+from parser.paths import hide_paths
+
 
 # todo -check error handling
 class PeakListParseError(Exception):
@@ -90,10 +92,10 @@ class PeakListWrapper:
             # load the file
             self.reader.load(pl_path)
         except Exception as e:
-            message = "Error reading peak list file {0}: {1} - Arguments:\n{2!r}".format(
-                self.peak_list_file_name, type(e).__name__, e.args
+            message = "Error reading peak list file {0}: {1}: {2}".format(
+                self.peak_list_file_name, type(e).__name__, hide_paths(e, pl_path, os.path.dirname(pl_path))
             )
-            raise PeakListParseError(message)
+            raise PeakListParseError(message) from e
 
     def __getitem__(self, spec_id: str) -> Spectrum:
         """Return the spectrum depending on the FileFormat and SpectrumIdFormat."""

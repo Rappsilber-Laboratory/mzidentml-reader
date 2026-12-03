@@ -13,6 +13,7 @@ import traceback
 from urllib.parse import unquote
 from parser.APIWriter import APIWriter
 from parser.compression import extract_gz, extract_zip_safe
+from parser.paths import hide_paths
 from parser.peaklistReader.PeakListWrapper import PeakListWrapper
 from time import time
 from typing import Any
@@ -120,7 +121,8 @@ class MzIdParser:
 
         if self.mzid_path.endswith(".gz") or self.mzid_path.endswith(".zip"):
             raise ValueError(
-                f"MzIdParser requires a decompressed .mzid file; got: {self.mzid_path}. "
+                f"MzIdParser requires a decompressed .mzid file; got: "
+                f"{os.path.basename(self.mzid_path)}. "
                 "Decompress with compression.extract_mzid_archive() before passing to MzIdParser."
             )
 
@@ -135,7 +137,10 @@ class MzIdParser:
                 self.mzid_path, retrieve_refs=False
             )
         except Exception as e:
-            raise MzIdParseException(type(e).__name__, e.args)
+            raise MzIdParseException(
+                f"Could not read {os.path.basename(self.mzid_path)}: "
+                f"{type(e).__name__}: {hide_paths(e, self.mzid_path, os.path.dirname(self.mzid_path))}"
+            ) from e
 
         self.logger.info(
             "reading mzid - done. Time: {} sec".format(
@@ -285,8 +290,7 @@ class MzIdParser:
                                 f"Could not load peak list "
                                 f"'{peak_list_file_name}' for "
                                 f"SpectraData[id={spectra_data_id}]. "
-                                f"Looked in {self.peak_list_dir} (also "
-                                f"tried .gz and any .zip archives there). "
+                                f"Also tried .gz and any .zip archives. "
                                 f"The mzid declares location="
                                 f"{raw_location!r}; we use the basename "
                                 f"{peak_list_file_name!r} (after URI "
@@ -963,21 +967,22 @@ class MzIdParser:
             "<PeptideEvidenceRef> reuse that single @id."
         )
 
+        mzid_name = os.path.basename(self.mzid_path)
         if peptide_id is None:
             raise MzIdParseException(
-                f"{prefix}File:  {self.mzid_path}{suffix}"
+                f"{prefix}File:  {mzid_name}{suffix}"
             ) from err
 
         peptide_ref = reverse.get(peptide_id, f"<internal id {peptide_id}>")
         raise MzIdParseException(
             f"{prefix}"
-            f"File:           {self.mzid_path}\n"
+            f"File:           {mzid_name}\n"
             f"Duplicate key:  peptide_ref={peptide_ref}, "
             f"dBSequence_ref={dbseq}, start={pep_start}\n\n"
             "To locate the offending rows, run:\n"
             f"  grep -n 'peptide_ref=\"{peptide_ref}\".*"
             f"dBSequence_ref=\"{dbseq}\".*start=\"{pep_start}\"' \\\n"
-            f"    {self.mzid_path}"
+            f"    {mzid_name}"
             f"{suffix}"
         ) from err
 

@@ -18,7 +18,7 @@ def extract_gz(path: str) -> str:
         ValueError: If the path does not end with .gz.
     """
     if not path.endswith(".gz"):
-        raise ValueError(f"Expected a .gz file, got: {path}")
+        raise ValueError(f"Expected a .gz file, got: {os.path.basename(path)}")
     out_path = path[:-3]  # strip .gz
     with gzip.open(path, "rb") as in_f, open(out_path, "wb") as out_f:
         shutil.copyfileobj(in_f, out_f)
@@ -81,8 +81,11 @@ def extract_mzid_archive(path: str) -> str:
                     raise IOError(f"Unsupported file type in zip: {name}")
         if len(mzid_files) != 1:
             raise ValueError(
-                f"Expected exactly one .mzid file in zip, found {len(mzid_files)}: {path}"
+                f"Expected exactly one .mzid file in zip, found {len(mzid_files)}: "
+                f"{os.path.basename(path)}"
             )
         return mzid_files[0]
 
-    raise ValueError(f"Unsupported archive type (expected .gz or .zip): {path}")
+    raise ValueError(
+        f"Unsupported archive type (expected .gz or .zip): {os.path.basename(path)}"
+    )

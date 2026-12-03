@@ -6,6 +6,8 @@ import subprocess
 import xml.etree.ElementTree as ET
 from typing import List, Tuple
 
+from parser.paths import hide_paths
+
 # Matches an X.Y.Z version anywhere in a schema filename, allowing for
 # pre-release suffixes like "1.2.0-candidate" — we resolve those to the
 # canonical "1.2.0" schema.
@@ -87,7 +89,7 @@ def _get_schema_fname(xml_file: str) -> Tuple[str | None, str | None, List[str]]
             version = elem.attrib.get("version")
             break
     except ET.ParseError as e:
-        messages.append(f"Failed to parse root element: {e}")
+        messages.append(f"Failed to parse root element: {hide_paths(e, xml_file, os.path.dirname(xml_file))}")
         return None, None, messages
 
     # 1. The version attribute is required by the mzIdentML spec — prefer it.
@@ -156,7 +158,7 @@ def schema_validate_with_messages(xml_file: str, timeout: int = VALIDATION_TIMEO
 
     schema_path = os.path.join(SCHEMA_DIR, schema_fname)
     if not os.path.exists(schema_path):
-        messages.append(f"Schema file not found: {schema_path}")
+        messages.append(f"Schema file not found: {schema_fname}")
         return False, schema_version, messages
 
     # Check well-formedness first (xmllint gives poor schema errors for malformed XML)
@@ -178,7 +180,7 @@ def schema_validate_with_messages(xml_file: str, timeout: int = VALIDATION_TIMEO
         stderr_lines = result.stderr.strip().splitlines()
         messages.append("XML is not well-formed. First 20 errors:")
         for line in stderr_lines[:20]:
-            messages.append(line)
+            messages.append(hide_paths(line, xml_file, os.path.dirname(xml_file), SCHEMA_DIR))
         return False, schema_version, messages
 
     try:
@@ -202,6 +204,6 @@ def schema_validate_with_messages(xml_file: str, timeout: int = VALIDATION_TIMEO
     stderr_lines = result.stderr.strip().splitlines()
     messages.append("XML is invalid. First 20 errors:")
     for line in stderr_lines[:20]:
-        messages.append(line)
+        messages.append(hide_paths(line, xml_file, os.path.dirname(xml_file), SCHEMA_DIR))
     return False, schema_version, messages
 
